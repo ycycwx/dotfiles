@@ -5,6 +5,11 @@ local kinds = vim.iter(custom.icons.kind):fold({}, function(t, k, v)
   return t
 end)
 
+local function selected_directory(state)
+  local node = state.tree:get_node()
+  return node.type == 'directory' and node:get_id() or node:get_parent_id()
+end
+
 return {
   'nvim-neo-tree/neo-tree.nvim',
   branch = 'main',
@@ -149,8 +154,20 @@ return {
       follow_current_file = {
         enabled = true,
       },
+      commands = {
+        find_files_in_dir = function(state)
+          require('fzf-lua').files({ cwd = selected_directory(state) })
+        end,
+        find_words_in_dir = function(state)
+          require('fzf-lua').live_grep_native({ cwd = selected_directory(state) })
+        end,
+      },
       window = {
         mappings = {
+          f = { 'show_help', nowait = false, config = { title = 'Search directory', prefix_key = 'f' } },
+          ['f/'] = 'filter_on_submit',
+          ff = 'find_files_in_dir',
+          fw = 'find_words_in_dir',
           ['[g'] = 'none',
           [']g'] = 'none',
           ['[h'] = 'prev_git_modified',

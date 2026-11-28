@@ -7,6 +7,42 @@ vim.cmd.packadd('nvim.undotree')
 vim.cmd.aunmenu([[PopUp.How-to\ disable\ mouse]])
 vim.cmd.aunmenu([[PopUp.-1-]])
 
+local function project_root(file)
+  local roots = {}
+  for _, client in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do
+    if client.root_dir then
+      roots[vim.fn.resolve(client.root_dir)] = true
+    end
+    for _, folder in ipairs(client.workspace_folders or {}) do
+      if vim.startswith(folder.uri, 'file:') then
+        roots[vim.fn.resolve(vim.uri_to_fname(folder.uri))] = true
+      end
+    end
+  end
+
+  for dir in vim.fs.parents(file) do
+    if roots[dir] then
+      return dir
+    end
+  end
+  return vim.fs.root(vim.fs.dirname(file), {
+    '.git',
+    'pnpm-workspace.yaml',
+    { 'package.json', 'Cargo.toml', 'go.mod', 'pyproject.toml', 'Makefile' },
+  })
+end
+
+vim.api.nvim_create_user_command('Rooter', function()
+  local file = vim.api.nvim_buf_get_name(0)
+  local root = vim.bo.buftype == '' and file ~= '' and project_root(vim.fn.resolve(file))
+  if not root then
+    vim.notify('No project root found for this buffer')
+    return
+  end
+  vim.cmd.tcd({ args = { root }, magic = { file = false } })
+  vim.cmd.pwd()
+end, { desc = 'Set tab directory to project root' })
+
 vim.diagnostic.config({
   virtual_text = {
     spacing = 4,
