@@ -21,6 +21,8 @@ return {
       ---
       --- Repeatable
       ---
+      -- Mapping reverse repeat to `,` would block which-key on <leader>.
+      -- Press `,` for hints or `,,` for Neo-tree.
       {
         ';',
         function()
@@ -28,14 +30,6 @@ return {
         end,
         mode = { 'n', 'x', 'o' },
         desc = 'Next last move',
-      },
-      {
-        ',',
-        function()
-          ts.repeatable_move.repeat_last_move_opposite()
-        end,
-        mode = { 'n', 'x', 'o' },
-        desc = 'Prev last move',
       },
       {
         'f',
