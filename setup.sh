@@ -9,6 +9,6 @@ then
     brew install stow
 fi
 
-set -- alacritty ghostty mpv neovim prettier tmux
+set -- alacritty ghostty mpv neovim prettier rex tmux
 stow --simulate --target="$HOME" "$@"
 stow --target="$HOME" "$@"
