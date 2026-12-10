@@ -17,16 +17,6 @@ vim.g.mapleader = ',' -- change leader to a comma
 -- Preserve Markdown hard line breaks when removing trailing whitespace.
 vim.cmd([[au BufWritePre * if &filetype !=# 'markdown' | %s/\s\+$//e | endif]])
 
--- highlight on yank
-vim.api.nvim_create_autocmd('TextYankPost', {
-  --- A specific group easy to override
-  group = vim.api.nvim_create_augroup('highlight_on_yank', {}),
-  desc = 'Briefly highlight yanked text',
-  callback = function()
-    vim.highlight.on_yank()
-  end,
-})
-
 -- don't auto commenting new lines
 vim.cmd([[au BufEnter * set fo-=c fo-=r fo-=o]])
 
@@ -37,9 +27,6 @@ vim.cmd([[autocmd FileType text,markdown,html,xhtml,javascript setlocal cc=0]])
 vim.cmd([[
   autocmd FileType xml,html,xhtml,css,scss,lua,yaml setlocal shiftwidth=2 tabstop=2
 ]])
-
--- mts cts TypeScript
-vim.cmd([[autocmd BufNewFile,BufRead *.mts,*.cts setf typescript]])
 
 -----------------------------------------------------------
 -- Terminal

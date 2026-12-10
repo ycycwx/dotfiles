@@ -15,7 +15,7 @@ local function project_root(file)
     end
     for _, folder in ipairs(client.workspace_folders or {}) do
       if vim.startswith(folder.uri, 'file:') then
-        roots[vim.fn.resolve(vim.uri_to_fname(folder.uri))] = true
+        roots[vim.fn.resolve(vim.uri.to_fname(folder.uri))] = true
       end
     end
   end

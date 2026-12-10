@@ -10,7 +10,7 @@ return {
     bar = {
       update_events = {
         buf = {
-          'BufModifiedSet',
+          { event = 'OptionSet', pattern = 'modified' },
           'FileChangedShellPost',
           'TextChanged',
           'ModeChanged',

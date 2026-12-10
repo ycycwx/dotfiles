@@ -13,6 +13,7 @@ end
 return {
   'nvim-neo-tree/neo-tree.nvim',
   branch = 'main',
+  ft = 'directory',
   dependencies = {
     'nvim-lua/plenary.nvim',
     'nvim-tree/nvim-web-devicons', -- not strictly required, but recommended
@@ -21,21 +22,9 @@ return {
     'ofseed/nvim-lsp-file-operations',
   },
   init = function()
-    vim.api.nvim_create_autocmd('BufEnter', {
-      group = vim.api.nvim_create_augroup('load_neo_tree', {}),
-      desc = 'Loads neo-tree when openning a directory',
-      callback = function(args)
-        local stats = vim.uv.fs_stat(args.file)
-
-        if not stats or stats.type ~= 'directory' then
-          return
-        end
-
-        require('neo-tree')
-
-        return true
-      end,
-    })
+    vim.g.loaded_nvim_dir_plugin = 1
+    -- Neo-tree clears netrw's FileExplorer group during setup.
+    vim.api.nvim_create_augroup('FileExplorer', { clear = false })
   end,
   opts = {
     default_source = 'last',
@@ -190,7 +179,6 @@ return {
       { event = events.FILE_RENAMED, handler = on_move },
     })
     require('neo-tree').setup(opts)
-    vim.api.nvim_create_augroup('load_neo_tree', {})
   end,
   keys = {
     { '<leader>e', '<cmd>Neotree toggle<cr>', desc = 'File Explorer' },
