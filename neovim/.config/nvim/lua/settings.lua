@@ -14,19 +14,8 @@ vim.g.mapleader = ',' -- change leader to a comma
 -- vim.opt.foldmethod = 'marker' -- enable folding (default 'foldmarker')
 -- vim.opt.colorcolumn = '+1' -- line lenght marker according to editorconfig.max_line_length
 
--- Preserve Markdown hard line breaks when removing trailing whitespace.
-vim.cmd([[au BufWritePre * if &filetype !=# 'markdown' | %s/\s\+$//e | endif]])
-
 -- don't auto commenting new lines
 vim.cmd([[au BufEnter * set fo-=c fo-=r fo-=o]])
-
--- remove line lenght marker for selected filetypes
-vim.cmd([[autocmd FileType text,markdown,html,xhtml,javascript setlocal cc=0]])
-
--- 2 spaces for selected filetypes
-vim.cmd([[
-  autocmd FileType xml,html,xhtml,css,scss,lua,yaml setlocal shiftwidth=2 tabstop=2
-]])
 
 -----------------------------------------------------------
 -- Terminal
