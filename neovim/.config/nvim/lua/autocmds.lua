@@ -1,37 +1,61 @@
 local group = vim.api.nvim_create_augroup('ycycwx', {})
 
--- Indent wrapped lines based on indent settings except for ignored filetypes
-local ignored_filetypes = { 'text', 'markdown', 'org' }
----@alias option_scope "global" | "local" | nil
----@param scope option_scope
-local function set_breakindentopt(scope)
-  local indent
-  if vim.api.nvim_get_option_value('expandtab', { scope = scope }) then
-    indent = vim.api.nvim_get_option_value('shiftwidth', { scope = scope })
-  else
-    indent = vim.api.nvim_get_option_value('tabstop', { scope = scope })
+local function breakindent(bo)
+  if vim.tbl_contains({ 'text', 'markdown', 'org' }, bo.filetype) then
+    return ''
   end
-  vim.api.nvim_set_option_value('breakindentopt', 'shift:' .. indent, { scope = scope })
+  return 'shift:' .. (bo.expandtab and bo.shiftwidth > 0 and bo.shiftwidth or bo.tabstop)
 end
 
--- This autocmd implicitly rely on `vim-sleuth` to trigger
-vim.api.nvim_create_autocmd({ 'OptionSet' }, {
+-- WinNew copies the active window's options before WinEnter, even across tabs.
+local active_win = vim.api.nvim_get_current_win()
+vim.api.nvim_create_autocmd('WinEnter', {
+  group = group,
+  callback = function(ev)
+    active_win = ev.win
+  end,
+})
+
+local function update_breakindent(ev)
+  local buf = ev.buf == 0 and vim.api.nvim_get_current_buf() or ev.buf
+  local bo, b = vim.bo[buf], vim.b[buf]
+  if bo.buftype ~= '' then
+    return
+  end
+
+  -- Nvim restores window-local options separately for each buffer in each window.
+  local auto = b.auto_indents or {}
+  for id in pairs(auto) do
+    if not vim.api.nvim_win_is_valid(tonumber(id)) then
+      auto[id] = nil
+    end
+  end
+  if ev.event == 'WinNew' then
+    auto[tostring(ev.win)] = auto[tostring(active_win)]
+  end
+
+  local indent = breakindent(bo)
+  for _, win in ipairs(vim.fn.win_findbuf(buf)) do
+    local wo, id = vim.wo[win][0], tostring(win)
+    local current = wo.breakindentopt
+    if current == auto[id] or (auto[id] == nil and (current == '' or current == indent)) then
+      if current ~= indent then
+        wo.breakindentopt = indent
+      end
+      auto[id] = indent
+    else
+      -- Remember explicit overrides, including an empty value.
+      auto[id] = false
+    end
+  end
+  b.auto_indents = auto
+end
+
+vim.api.nvim_create_autocmd({ 'FileType', 'BufEnter', 'WinNew' }, { group = group, callback = update_breakindent })
+vim.api.nvim_create_autocmd('OptionSet', {
   group = group,
   pattern = { 'expandtab', 'shiftwidth', 'tabstop' },
-  desc = "Set 'breakindentopt' based on indent settings",
-  callback = function(args)
-    local is_ignored_filetype = vim.tbl_contains(ignored_filetypes, vim.bo[args.buf].filetype)
-    ---@type option_scope
-    local scope = vim.v.option_type
-    if vim.v.option_command == 'set' and not is_ignored_filetype then
-      scope = nil
-    end
-
-    if scope == 'local' and is_ignored_filetype then
-    else
-      set_breakindentopt(scope)
-    end
-  end,
+  callback = update_breakindent,
 })
 
 local function is_binary()
