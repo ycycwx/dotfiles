@@ -87,6 +87,16 @@ vim.api.nvim_create_autocmd('BufRead', {
   end,
 })
 
+local function colorcolumn(bo, ec)
+  if vim.tbl_contains({ 'text', 'markdown', 'html', 'xhtml', 'javascript' }, bo.filetype) then
+    return ''
+  end
+  if type(ec) == 'table' and ec.max_line_length then
+    return bo.textwidth > 0 and '+1' or ''
+  end
+  return vim.go.colorcolumn
+end
+
 vim.api.nvim_create_autocmd({
   'FocusGained',
   'BufEnter',
@@ -101,12 +111,11 @@ vim.api.nvim_create_autocmd({
   end,
 })
 
+vim.api.nvim_create_autocmd('FileType', { group = group, pattern = 'qf', command = 'setlocal winfixbuf' })
 vim.api.nvim_create_autocmd('BufLeave', { group = group, pattern = 'term://*', command = 'stopinsert' })
 
 vim.api.nvim_create_autocmd('TextYankPost', {
-  --- A specific group easy to override
-  group = vim.api.nvim_create_augroup('highlight_on_yank', {}),
-  desc = 'Briefly highlight yanked text',
+  group = group,
   callback = function()
     vim.hl.hl_op()
   end,
@@ -115,16 +124,6 @@ vim.api.nvim_create_autocmd('TextYankPost', {
 vim.api.nvim_create_autocmd('BufEnter', {
   group = group,
   command = 'setlocal formatoptions-=c formatoptions-=r formatoptions-=o',
-})
-
--- Filetype specific
-vim.api.nvim_create_autocmd('FileType', {
-  group = group,
-  pattern = 'qf',
-  desc = 'Disallow change buf for quickfix',
-  callback = function()
-    vim.wo.winfixbuf = true
-  end,
 })
 
 vim.api.nvim_create_autocmd('FileType', {
@@ -145,16 +144,6 @@ vim.api.nvim_create_autocmd('FileType', {
     end
   end,
 })
-
-local function colorcolumn(bo, ec)
-  if vim.tbl_contains({ 'text', 'markdown', 'html', 'xhtml', 'javascript' }, bo.filetype) then
-    return ''
-  end
-  if type(ec) == 'table' and ec.max_line_length then
-    return bo.textwidth > 0 and '+1' or ''
-  end
-  return vim.go.colorcolumn
-end
 
 local function start_treesitter(buf)
   local bo, b = vim.bo[buf], vim.b[buf]
@@ -261,10 +250,11 @@ vim.api.nvim_create_autocmd('BufWritePre', {
 })
 
 vim.api.nvim_create_autocmd('BufWritePre', {
-  group = vim.api.nvim_create_augroup('eslint_format_on_save', {}),
+  group = group,
+  desc = 'Apply ESLint fixes before formatting',
   callback = function()
-    if vim.fn.exists(':LspEslintFixAll') ~= 0 then
-      vim.cmd('LspEslintFixAll')
+    if vim.fn.exists(':LspEslintFixAll') == 2 then
+      vim.cmd.LspEslintFixAll()
     end
   end,
 })
