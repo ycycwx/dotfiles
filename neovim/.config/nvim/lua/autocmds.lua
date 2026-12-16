@@ -125,18 +125,59 @@ local function colorcolumn(bo, ec)
   return vim.go.colorcolumn
 end
 
-local function update_windows(buf)
+local function start_treesitter(buf)
+  local bo, b = vim.bo[buf], vim.b[buf]
+  local stats = vim.uv.fs_stat(vim.api.nvim_buf_get_name(buf))
+  local large = stats and stats.size > 100 * 1024
+  if not large and pcall(vim.treesitter.start, buf) then
+    bo.indentexpr = require('nvim-treesitter').indentexpr
+    b.treesitter_folds = true
+  elseif large or b.treesitter_folds then
+    -- The Lua ftplugin may have started highlighting before our first FileType event.
+    vim.treesitter.stop(buf)
+    b.treesitter_folds = nil
+    if bo.indentexpr == require('nvim-treesitter').indentexpr then
+      bo.indentexpr = ''
+    end
+  end
+end
+
+local function set_folds(wo, fold, initial)
+  local expr = wo.foldexpr
+  -- The Lua ftplugin restores the string form on reload.
+  local native = expr == '0' or expr == 'v:lua.vim.treesitter.foldexpr()'
+  local managed = expr == vim.treesitter.foldexpr or expr == vim.lsp.foldexpr
+  if wo.diff or not (native or managed) then
+    return
+  end
+  if fold and wo.foldmethod == 'manual' and native and (initial or expr == '0') then
+    wo.foldexpr, wo.foldmethod = fold, 'expr'
+  elseif wo.foldmethod == 'expr' and not fold then
+    wo.foldmethod, wo.foldexpr = vim.go.foldmethod, vim.go.foldexpr
+  elseif wo.foldmethod == 'expr' and expr ~= fold then
+    wo.foldexpr = fold
+  end
+end
+
+-- Let Nvim remember local overrides. Only keep the previous defaults for this buffer.
+local function update_windows(buf, initial)
   local wins = vim.fn.win_findbuf(buf)
   if #wins == 0 then
     return
   end
   local bo, b = vim.bo[buf], vim.b[buf]
   local column = colorcolumn(bo, b.editorconfig)
+  local fold = b.treesitter_folds and vim.treesitter.foldexpr
+  local filter = { bufnr = buf, method = 'textDocument/foldingRange' }
+  if fold and bo.filetype == 'lua' and #vim.lsp.get_clients(filter) > 0 then
+    fold = vim.lsp.foldexpr
+  end
   for _, win in ipairs(wins) do
     local wo = vim.wo[win][0]
     if bo.buftype == '' and (wo.colorcolumn == vim.go.colorcolumn or wo.colorcolumn == b.auto_column) then
       wo.colorcolumn = column
     end
+    set_folds(wo, fold, initial)
   end
   b.auto_column = column
 end
@@ -144,10 +185,27 @@ end
 -- BufEnter runs after EditorConfig and before modelines.
 local function refresh(ev)
   local buf = ev.buf == 0 and vim.api.nvim_get_current_buf() or ev.buf
-  update_windows(buf)
+  local diff = ev.event == 'OptionSet' and ev.match == 'diff'
+  if ev.event == 'FileType' then
+    local initial = not vim.b[buf].treesitter_folds
+    start_treesitter(buf)
+    update_windows(buf, initial)
+  elseif ev.event == 'LspDetach' or diff then
+    -- Wait for Nvim to remove the client or restore pre-diff window options.
+    vim.schedule(function()
+      update_windows(buf, diff)
+    end)
+  else
+    update_windows(buf)
+  end
 end
 
-vim.api.nvim_create_autocmd({ 'FileType', 'BufEnter' }, { group = group, callback = refresh })
+vim.api.nvim_create_autocmd({ 'FileType', 'BufEnter', 'LspAttach', 'LspDetach' }, { group = group, callback = refresh })
+vim.api.nvim_create_autocmd('OptionSet', {
+  group = group,
+  pattern = 'diff',
+  callback = refresh,
+})
 
 vim.api.nvim_create_autocmd('BufWritePre', {
   group = group,
