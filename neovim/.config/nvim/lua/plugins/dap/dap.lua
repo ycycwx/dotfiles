@@ -9,23 +9,11 @@ return {
     vim.fn.sign_define('DapBreakpointRejected', { text = '' })
   end,
   dependencies = {
-    'theHamsta/nvim-dap-virtual-text',
+    { 'theHamsta/nvim-dap-virtual-text', opts = {} },
     'rcarriga/nvim-dap-ui',
   },
   config = function()
     local dap = require('dap')
-    dap.defaults.fallback.external_terminal = {
-      command = '/usr/bin/kitty',
-      args = {
-        '--class',
-        'kitty-dap',
-        '--hold',
-        '--detach',
-        'nvim-dap',
-        '-c',
-        'DAP',
-      },
-    }
 
     dap.adapters['nvim-lua'] = function(callback, config)
       callback({
