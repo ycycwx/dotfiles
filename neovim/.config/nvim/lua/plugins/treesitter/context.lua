@@ -6,6 +6,6 @@ return {
     mode = 'topline',
   },
   keys = {
-    { '<leader>tc', '<Cmd>TSContextToggle<CR>', desc = 'Treesitter Context' },
+    { '<leader>tc', '<Cmd>TSContext toggle<CR>', desc = 'Treesitter Context' },
   },
 }
