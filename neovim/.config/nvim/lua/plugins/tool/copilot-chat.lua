@@ -1,15 +1,25 @@
 return {
   'CopilotC-Nvim/CopilotChat.nvim',
-  dependencies = {
-    { 'github/copilot.vim' }, -- or zbirenbaum/copilot.lua
-    { 'nvim-lua/plenary.nvim', branch = 'master' }, -- for curl, log and async functions
+  cmd = {
+    'CopilotChat',
+    'CopilotChatOpen',
+    'CopilotChatClose',
+    'CopilotChatToggle',
+    'CopilotChatStop',
+    'CopilotChatReset',
+    'CopilotChatLoad',
+    'CopilotChatSave',
+    'CopilotChatModels',
+    'CopilotChatPrompts',
+    'CopilotChatCommit',
+    'CopilotChatDocs',
+    'CopilotChatExplain',
+    'CopilotChatFix',
+    'CopilotChatOptimize',
+    'CopilotChatReview',
+    'CopilotChatTests',
   },
-  build = 'make tiktoken', -- Only on MacOS or Linux
-  opts = {
-    debug = true, -- Enable debugging
-    -- See Configuration section for rest
-    window = {
-      layout = 'float',
-    },
-  },
+  dependencies = { 'github/copilot.vim', 'nvim-lua/plenary.nvim' },
+  build = 'make tiktoken',
+  opts = { window = { layout = 'float' } },
 }
