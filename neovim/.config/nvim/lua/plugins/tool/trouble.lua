@@ -1,5 +1,6 @@
 return {
   'folke/trouble.nvim',
-  dependencies = { 'kyazdani42/nvim-web-devicons' },
-  event = 'VeryLazy',
+  cmd = 'Trouble',
+  dependencies = { 'nvim-tree/nvim-web-devicons' },
+  opts = {},
 }

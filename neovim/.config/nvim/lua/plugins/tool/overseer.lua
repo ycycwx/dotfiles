@@ -1,10 +1,6 @@
 return {
   'stevearc/overseer.nvim',
-  opts = function()
-    return {
-      dap = false,
-    }
-  end,
+  opts = { dap = false },
   config = function(_, opts)
     local overseer = require('overseer')
 
@@ -64,9 +60,8 @@ return {
   keys = {
     { '<leader>rr', '<cmd>OverseerRun<CR>', desc = 'Run' },
     { '<leader>rl', '<cmd>OverseerToggle<CR>', desc = 'List' },
-    { '<leader>rn', '<cmd>OverseerBuild<CR>', desc = 'New' },
+    { '<leader>rn', '<cmd>OverseerShell<CR>', desc = 'Run shell command' },
     { '<leader>ra', '<cmd>OverseerTaskAction<CR>', desc = 'Action' },
-    { '<leader>ri', '<cmd>OverseerInfo<CR>', desc = 'Info' },
-    { '<leader>rc', '<cmd>OverseerClearCache<CR>', desc = 'Clear cache' },
+    { '<leader>ri', '<cmd>checkhealth overseer<CR>', desc = 'Check Overseer health' },
   },
 }

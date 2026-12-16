@@ -1,5 +1,15 @@
 local custom = require('custom')
 
+local function picker(key, name, desc)
+  return {
+    '<leader>' .. key,
+    function()
+      require('fzf-lua')[name]()
+    end,
+    desc = desc,
+  }
+end
+
 return {
   'ibhagwan/fzf-lua',
   init = function()
@@ -46,163 +56,26 @@ return {
     },
   },
   keys = {
-    {
-      '<leader>ff',
-      function()
-        require('fzf-lua').files()
-      end,
-      desc = 'Files',
-    },
-    {
-      '<leader>fb',
-      function()
-        require('fzf-lua').buffers()
-      end,
-      desc = 'Buffers',
-    },
-    {
-      '<leader>f?',
-      function()
-        require('fzf-lua').help_tags()
-      end,
-      desc = 'Help tags',
-    },
-    {
-      '<leader>fh',
-      function()
-        require('fzf-lua').oldfiles()
-      end,
-      desc = 'Old files',
-    },
-    {
-      '<leader>fm',
-      function()
-        require('fzf-lua').marks()
-      end,
-      desc = 'Marks',
-    },
-    {
-      '<leader>fs',
-      function()
-        require('fzf-lua').lsp_document_symbols()
-      end,
-      desc = 'Document Symbols',
-    },
-    {
-      '<leader>fS',
-      function()
-        require('fzf-lua').lsp_workspace_symbols()
-      end,
-      desc = 'Workspace Symbols',
-    },
-    {
-      '<leader>fc',
-      function()
-        require('fzf-lua').colorschemes()
-      end,
-      desc = 'Colorscheme',
-    },
-    {
-      '<leader>fH',
-      function()
-        require('fzf-lua').highlights()
-      end,
-      desc = 'Highlights',
-    },
-    {
-      '<leader>fJ',
-      function()
-        require('fzf-lua').jumps()
-      end,
-      desc = 'Jumplist',
-    },
-    {
-      '<leader>fw',
-      function()
-        require('fzf-lua').live_grep_native()
-      end,
-      desc = 'Live grep',
-    },
-    {
-      '<leader>fr',
-      function()
-        require('fzf-lua').registers()
-      end,
-      desc = 'Registers',
-    },
-    {
-      '<leader>fk',
-      function()
-        require('fzf-lua').keymaps()
-      end,
-      desc = 'Keymaps',
-    },
-    -- {
-    --   "<leader>fn",
-    --   function()
-    --     -- To be implement
-    --   end,
-    --   desc = "Notify",
-    -- },
-
-    -- git
-    {
-      '<leader>fgc',
-      function()
-        require('fzf-lua').git_commits()
-      end,
-      desc = 'Commits',
-    },
-    {
-      '<leader>fgb',
-      function()
-        require('fzf-lua').git_branches()
-      end,
-      desc = 'Branchs',
-    },
-    {
-      '<leader>fgt',
-      function()
-        require('fzf-lua').git_tags()
-      end,
-      desc = 'Tags',
-    },
-
-    -- dap
-    {
-      '<leader>fde',
-      function()
-        require('fzf-lua').dap_commands()
-      end,
-      desc = 'Commands',
-    },
-    {
-      '<leader>fdc',
-      function()
-        require('fzf-lua').dap_configurations()
-      end,
-      desc = 'Configurations',
-    },
-    {
-      '<leader>fdb',
-      function()
-        require('fzf-lua').dap_breakpoints()
-      end,
-      desc = 'Breakpoints',
-    },
-    {
-      '<leader>fdv',
-      function()
-        require('fzf-lua').dap_variables()
-      end,
-      desc = 'Variables',
-    },
-    {
-      '<leader>fdf',
-      function()
-        require('fzf-lua').dap_frames()
-      end,
-      desc = 'Frames',
-    },
+    picker('ff', 'files', 'Files'),
+    picker('fb', 'buffers', 'Buffers'),
+    picker('f?', 'help_tags', 'Help tags'),
+    picker('fh', 'oldfiles', 'Old files'),
+    picker('fm', 'marks', 'Marks'),
+    picker('fs', 'lsp_document_symbols', 'Document Symbols'),
+    picker('fS', 'lsp_workspace_symbols', 'Workspace Symbols'),
+    picker('fc', 'colorschemes', 'Colorscheme'),
+    picker('fH', 'highlights', 'Highlights'),
+    picker('fJ', 'jumps', 'Jumplist'),
+    picker('fw', 'live_grep_native', 'Live grep'),
+    picker('fr', 'registers', 'Registers'),
+    picker('fk', 'keymaps', 'Keymaps'),
+    picker('fgc', 'git_commits', 'Commits'),
+    picker('fgb', 'git_branches', 'Branches'),
+    picker('fgt', 'git_tags', 'Tags'),
+    picker('fde', 'dap_commands', 'Commands'),
+    picker('fdc', 'dap_configurations', 'Configurations'),
+    picker('fdb', 'dap_breakpoints', 'Breakpoints'),
+    picker('fdv', 'dap_variables', 'Variables'),
+    picker('fdf', 'dap_frames', 'Frames'),
   },
 }

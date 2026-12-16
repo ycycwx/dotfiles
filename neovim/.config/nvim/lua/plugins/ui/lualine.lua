@@ -9,13 +9,8 @@ local function indent()
 end
 
 local function lsp()
-  local clients = vim.lsp.get_clients()
-  local buf = vim.api.nvim_get_current_buf()
-  clients = vim
-    .iter(clients)
-    :filter(function(client)
-      return client.attached_buffers[buf]
-    end)
+  local clients = vim
+    .iter(vim.lsp.get_clients({ bufnr = 0 }))
     :filter(function(client)
       return client.name ~= 'GitHub Copilot'
     end)
@@ -144,14 +139,9 @@ return {
     extensions = {
       'man',
       'quickfix',
-      'nvim-tree',
       'neo-tree',
       'toggleterm',
-      'symbols-outline',
-      'aerial',
-      'fugitive',
       'nvim-dap-ui',
-      'mundo',
       'lazy',
     },
   },
