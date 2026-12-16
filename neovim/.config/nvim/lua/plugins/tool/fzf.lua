@@ -14,7 +14,7 @@ return {
   'ibhagwan/fzf-lua',
   init = function()
     vim.ui.select = function(...)
-      require('fzf-lua').register_ui_select()
+      require('fzf-lua').register_ui_select({ winopts = { height = 0.4 } })
       vim.ui.select(...)
     end
   end,
