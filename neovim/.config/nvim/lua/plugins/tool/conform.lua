@@ -1,19 +1,33 @@
 local function project_formatter(bufnr)
   local conform = require('conform')
-  local oxfmt_root = conform.get_formatter_info('oxfmt', bufnr).cwd
-  local prettier_root = conform.get_formatter_info('prettier', bufnr).cwd
+  local oxfmt = conform.get_formatter_info('oxfmt', bufnr)
+  local prettier = conform.get_formatter_info('prettier', bufnr)
 
-  -- Prefer the nearest config; oxfmt wins when both are in the same directory.
-  if oxfmt_root and (not prettier_root or #oxfmt_root >= #prettier_root) then
-    return 'oxfmt'
+  -- The nearest config wins, with oxfmt preferred on a tie.
+  local formatter
+  if oxfmt.cwd and (not prettier.cwd or #oxfmt.cwd >= #prettier.cwd) then
+    formatter = oxfmt
+  elseif prettier.cwd then
+    formatter = prettier
   end
-  if prettier_root then
-    return 'prettier'
+
+  -- Oxfmt bundles the Svelte plugin, but needs the project's compiler.
+  if formatter and vim.bo[bufnr].filetype == 'svelte' then
+    local dependency = formatter.name == 'oxfmt' and 'svelte' or 'prettier-plugin-svelte'
+    if not vim.fs.root(bufnr, 'node_modules/' .. dependency) then
+      return
+    end
   end
+  return formatter
 end
 
 local function web_formatters(bufnr)
-  return { project_formatter(bufnr) or 'prettier', lsp_format = 'never' }
+  local formatter = project_formatter(bufnr)
+  if vim.bo[bufnr].filetype == 'svelte' then
+    -- A project CLI may silently skip Svelte. Prefer the Svelte LSP for manual formatting.
+    return { formatter and formatter.name, lsp_format = 'prefer', name = 'svelte' }
+  end
+  return { formatter and formatter.name or 'prettier', lsp_format = 'never' }
 end
 
 return {
@@ -23,20 +37,32 @@ return {
   opts = {
     default_format_opts = { lsp_format = 'fallback' },
     format_on_save = function(bufnr)
-      local formatter = require('conform').formatters_by_ft[vim.bo[bufnr].filetype]
-      if formatter == web_formatters and project_formatter(bufnr) then
-        return { timeout_ms = 1000, lsp_format = 'never' }
+      local by_ft = require('conform').formatters_by_ft
+      if by_ft[vim.bo[bufnr].filetype] ~= web_formatters then
+        return
       end
+      local formatter = project_formatter(bufnr)
+      if not formatter then
+        return
+      end
+      if not formatter.available then
+        vim.notify_once(formatter.available_msg or (formatter.name .. ' unavailable'), vim.log.levels.WARN)
+        return
+      end
+      return { formatters = { formatter.name }, timeout_ms = 1000, lsp_format = 'never' }
     end,
     formatters = {
+      prettier = {
+        -- The Svelte plugin may be installed but not enabled in this project.
+        prepend_args = function(_, ctx)
+          return vim.bo[ctx.buf].filetype == 'svelte' and { '--ignore-unknown' } or {}
+        end,
+      },
       oxfmt = {
         -- A Vite config alone does not mean the project uses oxfmt.
         cwd = function(_, ctx)
           return vim.fs.root(ctx.dirname, {
-            '.oxfmtrc.json',
-            '.oxfmtrc.jsonc',
-            'oxfmt.config.ts',
-            'oxfmt.config.mts',
+            { '.oxfmtrc.json', '.oxfmtrc.jsonc', 'oxfmt.config.ts', 'oxfmt.config.mts' },
           })
         end,
       },
@@ -56,6 +82,7 @@ return {
       javascriptreact = web_formatters,
       typescriptreact = web_formatters,
       vue = web_formatters,
+      svelte = web_formatters,
       json = web_formatters,
       jsonc = web_formatters,
       yaml = web_formatters,
