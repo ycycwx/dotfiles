@@ -19,7 +19,6 @@ return {
     'nvim-tree/nvim-web-devicons', -- not strictly required, but recommended
     'MunifTanjim/nui.nvim',
     's1n7ax/nvim-window-picker',
-    'ofseed/nvim-lsp-file-operations',
   },
   init = function()
     vim.g.loaded_nvim_dir_plugin = 1
