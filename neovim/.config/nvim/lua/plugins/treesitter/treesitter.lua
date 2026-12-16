@@ -5,28 +5,35 @@ return {
   event = { 'BufReadPost', 'BufNewFile' },
   build = ':TSUpdate',
   config = function()
-    -- As of the incompatible main branch rewrite, nvim-treesitter only manages parser installation.
-    -- Highlighting is provided by Neovim natively.
-
-    -- Install required parsers
-    -- In the new main branch, we use the ensure_installed list if supported,
-    -- or manually install them if they are missing.
     local ts = require('nvim-treesitter')
-    if ts.install then
-      ts.install({
-        'svelte',
-        'javascript',
-        'typescript',
-        'tsx',
-        'css',
-        'html',
-        'lua',
-        'vim',
-        'vimdoc',
-        'json',
-        'markdown',
-        'markdown_inline',
-      })
+    local parsers = {
+      'cpp',
+      'css',
+      'go',
+      'html',
+      'javascript',
+      'json',
+      'lua',
+      'markdown',
+      'markdown_inline',
+      'python',
+      'rust',
+      'svelte',
+      'tsx',
+      'typescript',
+      'vim',
+      'vimdoc',
+      'vue',
+      'yaml',
+      'zig',
+    }
+    -- Avoid loading the installer and full parser registry on normal starts.
+    local installed = ts.get_installed('parsers')
+    for _, lang in ipairs(parsers) do
+      if not vim.list_contains(installed, lang) then
+        ts.install(parsers)
+        break
+      end
     end
 
     -- Enable Neovim's native treesitter highlighting for all supported filetypes
