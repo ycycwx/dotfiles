@@ -1,3 +1,4 @@
+vim.g.mapleader = ','
 vim.o.exrc = true
 
 -- Edit
@@ -39,7 +40,6 @@ vim.o.pumheight = 12
 vim.o.winborder = 'rounded'
 vim.o.colorcolumn = '81'
 vim.o.guifont = 'Cascadia Code NF:h12'
-vim.o.foldenable = true
 vim.o.foldcolumn = '1'
 vim.o.foldlevel = 99
 vim.o.foldlevelstart = 99

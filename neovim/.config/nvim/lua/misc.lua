@@ -1,6 +1,7 @@
 local custom = require('custom')
 
--- Enable the build-in undotree plugin.
+vim.cmd([[command! Term botright vsplit term://$SHELL]])
+
 vim.cmd.packadd('nvim.undotree')
 
 -- Remove help information from the popup menu.

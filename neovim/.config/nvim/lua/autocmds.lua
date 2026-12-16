@@ -101,6 +101,8 @@ vim.api.nvim_create_autocmd({
   end,
 })
 
+vim.api.nvim_create_autocmd('BufLeave', { group = group, pattern = 'term://*', command = 'stopinsert' })
+
 vim.api.nvim_create_autocmd('TextYankPost', {
   --- A specific group easy to override
   group = vim.api.nvim_create_augroup('highlight_on_yank', {}),
@@ -108,6 +110,11 @@ vim.api.nvim_create_autocmd('TextYankPost', {
   callback = function()
     vim.hl.hl_op()
   end,
+})
+
+vim.api.nvim_create_autocmd('BufEnter', {
+  group = group,
+  command = 'setlocal formatoptions-=c formatoptions-=r formatoptions-=o',
 })
 
 -- Filetype specific
@@ -229,6 +236,11 @@ vim.api.nvim_create_autocmd('OptionSet', {
   group = group,
   pattern = 'diff',
   callback = refresh,
+})
+
+vim.api.nvim_create_autocmd('TermOpen', {
+  group = group,
+  command = 'setlocal listchars= nonumber norelativenumber nocursorline | startinsert',
 })
 
 vim.api.nvim_create_autocmd('BufWritePre', {
