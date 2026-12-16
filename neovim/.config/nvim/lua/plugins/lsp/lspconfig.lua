@@ -1,14 +1,23 @@
 ---@type LazyPluginSpec
 return {
   'neovim/nvim-lspconfig',
+  dependencies = { 'mason.nvim' },
   config = function()
-    for _, server in ipairs({ 'oxfmt', 'oxlint' }) do
-      local root_dir = vim.lsp.config[server].root_dir
-      vim.lsp.config(server, {
+    -- Let nvim-lspconfig find the project before checking its local tools.
+    local function installed_locally(cmd, root)
+      return root and vim.fn.executable(vim.fs.joinpath(root, 'node_modules/.bin', cmd)) == 1
+    end
+
+    local function installed(cmd, root)
+      return vim.fn.executable(cmd) == 1 or installed_locally(cmd, root)
+    end
+
+    for _, name in ipairs({ 'oxfmt', 'oxlint' }) do
+      local find_root = vim.lsp.config[name].root_dir
+      vim.lsp.config(name, {
         root_dir = function(bufnr, on_dir)
-          root_dir(bufnr, function(root)
-            local local_cmd = root and vim.fs.joinpath(root, 'node_modules/.bin', server)
-            if vim.fn.executable(server) == 1 or (local_cmd and vim.fn.executable(local_cmd) == 1) then
+          find_root(bufnr, function(root)
+            if installed(name, root) or (name == 'oxlint' and installed('vp', root)) then
               on_dir(root)
             end
           end)
@@ -16,11 +25,42 @@ return {
       })
     end
 
-    -- Compatibility aliases for the pre-0.12 `:Lsp*` commands.
-    vim.api.nvim_create_user_command('LspInfo', function()
-      vim.cmd('checkhealth vim.lsp')
-    end, { desc = 'Alias to `:checkhealth vim.lsp`' })
+    -- Resolve the project before checking for a local YAML server.
+    vim.lsp.config('yamlls', {
+      root_dir = function(bufnr, on_dir)
+        local cmd = 'yaml-language-server'
+        local root = vim.fs.root(bufnr, function(name, dir)
+          return name == '.git' or (name == 'node_modules' and installed_locally(cmd, dir))
+        end)
+        if installed(cmd, root) then
+          on_dir(root)
+        end
+      end,
+    })
 
+    vim.lsp.enable({
+      'cssls',
+      'eslint',
+      'emmylua_ls',
+      'jsonls',
+      'oxfmt',
+      'oxlint',
+      'rust_analyzer',
+      'svelte',
+      'tailwindcss',
+      'vtsls',
+      'vue_ls',
+      'yamlls',
+    })
+
+    -- Mason has added its bin directory to PATH by now.
+    for _, name in ipairs({ 'gh_actions_ls', 'pyright' }) do
+      if vim.fn.executable(vim.lsp.config[name].cmd[1]) == 1 then
+        vim.lsp.enable(name)
+      end
+    end
+
+    vim.api.nvim_create_user_command('LspInfo', 'checkhealth vim.lsp', { desc = 'LSP health' })
     vim.api.nvim_create_user_command('LspLog', function()
       vim.cmd.edit(vim.lsp.log.get_filename())
     end, { desc = 'Open the Nvim LSP client log' })
