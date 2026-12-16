@@ -1,31 +1,35 @@
-local utils = require('utils')
+local function starts_fold(lnum)
+  -- Native expressions mark adjacent folds at the same level with ">".
+  if vim.wo.foldmethod == 'expr' then
+    local expr = vim.wo.foldexpr
+    if expr == vim.treesitter.foldexpr or expr == 'v:lua.vim.treesitter.foldexpr()' then
+      return vim.treesitter.foldexpr(lnum):sub(1, 1) == '>'
+    elseif expr == vim.lsp.foldexpr or expr == 'v:lua.vim.lsp.foldexpr()' then
+      return vim.lsp.foldexpr(lnum):sub(1, 1) == '>'
+    end
+  end
+
+  local level = vim.fn.foldlevel(lnum)
+  return level > 0 and (lnum == 1 or level > vim.fn.foldlevel(lnum - 1) or vim.fn.foldclosed(lnum) == lnum)
+end
 
 return {
   'lukas-reineke/indent-blankline.nvim',
   event = 'VeryLazy',
-  opts = {
-    indent = {
-      char = '▏', -- Thiner, not suitable when enable scope
-      tab_char = '▏',
-    },
-  },
+  opts = { indent = { char = '▏', tab_char = '▏' } },
   config = function(_, opts)
-    local ibl = require('ibl')
+    require('ibl').setup(opts)
     local hooks = require('ibl.hooks')
 
-    ibl.setup(opts)
-
-    -- Hide first level indent, using `foldsep` to show it
-    hooks.register(hooks.type.VIRTUAL_TEXT, function(_, bufnr, row, virt_text)
-      local win = vim.fn.bufwinid(bufnr)
-      local lnum = row + 1
-      local foldinfo = utils.fold_info(win, lnum)
-
-      if virt_text[1] and virt_text[1][1] == opts.indent.char and foldinfo and foldinfo.start == lnum then
-        virt_text[1] = { ' ', { '@ibl.whitespace.char.1' } }
+    -- Leave room for the fold icon without changing the indentation of the body.
+    hooks.register(hooks.type.VIRTUAL_TEXT, function(_, bufnr, row, text)
+      if not text[1] or text[1][1] ~= opts.indent.char or bufnr ~= vim.api.nvim_get_current_buf() then
+        return text
       end
-
-      return virt_text
+      if starts_fold(row + 1) then
+        text[1] = { ' ', { '@ibl.whitespace.char.1' } }
+      end
+      return text
     end)
   end,
 }
