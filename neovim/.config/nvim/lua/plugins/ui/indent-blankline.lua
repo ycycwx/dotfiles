@@ -1,11 +1,16 @@
+local function has_start_marker(level)
+  -- Tree-sitter returns -1 for new lines until it recomputes the folds.
+  return type(level) == 'string' and level:sub(1, 1) == '>'
+end
+
 local function starts_fold(lnum)
   -- Native expressions mark adjacent folds at the same level with ">".
   if vim.wo.foldmethod == 'expr' then
     local expr = vim.wo.foldexpr
     if expr == vim.treesitter.foldexpr or expr == 'v:lua.vim.treesitter.foldexpr()' then
-      return vim.treesitter.foldexpr(lnum):sub(1, 1) == '>'
+      return has_start_marker(vim.treesitter.foldexpr(lnum))
     elseif expr == vim.lsp.foldexpr or expr == 'v:lua.vim.lsp.foldexpr()' then
-      return vim.lsp.foldexpr(lnum):sub(1, 1) == '>'
+      return has_start_marker(vim.lsp.foldexpr(lnum))
     end
   end
 
