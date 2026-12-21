@@ -1,8 +1,9 @@
 return {
   'github/copilot.vim',
-  event = 'VeryLazy',
+  lazy = false,
   init = function()
-    -- vim.g.copilot_no_tab_map = true
+    -- Use the bundled language server to avoid an npx download at startup.
+    vim.g.copilot_version = false
   end,
   config = function()
     vim.g.copilot_filetypes = {
