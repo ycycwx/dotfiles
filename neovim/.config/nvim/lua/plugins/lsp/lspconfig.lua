@@ -12,13 +12,20 @@ return {
       return vim.fn.executable(cmd) == 1 or installed_locally(cmd, root)
     end
 
-    for _, name in ipairs({ 'oxfmt', 'oxlint' }) do
+    local server_commands = {
+      oxfmt = { 'oxfmt' },
+      oxlint = { 'oxlint', 'vp' },
+      tailwindcss = { 'tailwindcss-language-server' },
+    }
+    for name, commands in pairs(server_commands) do
       local find_root = vim.lsp.config[name].root_dir
       vim.lsp.config(name, {
         root_dir = function(bufnr, on_dir)
           find_root(bufnr, function(root)
-            if installed(name, root) or (name == 'oxlint' and installed('vp', root)) then
-              on_dir(root)
+            for _, cmd in ipairs(commands) do
+              if installed(cmd, root) then
+                return on_dir(root)
+              end
             end
           end)
         end,
